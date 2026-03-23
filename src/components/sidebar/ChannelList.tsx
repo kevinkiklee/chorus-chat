@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import type { Channel } from '@/types'
 
 type Props = {
@@ -11,6 +12,7 @@ type Props = {
 }
 
 export default function ChannelList({ groupId, channels, activeChannelId }: Props) {
+  const router = useRouter()
   const [showForm, setShowForm] = useState(false)
   const [newName, setNewName] = useState('')
 
@@ -21,9 +23,15 @@ export default function ChannelList({ groupId, channels, activeChannelId }: Prop
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: newName.trim() }),
     })
-    if (res.ok) window.location.reload()
+    if (!res.ok) {
+      setShowForm(false)
+      setNewName('')
+      return
+    }
+    const channel = await res.json()
     setNewName('')
     setShowForm(false)
+    router.push(`/groups/${groupId}/${channel.id}`)
   }
 
   return (
@@ -39,7 +47,7 @@ export default function ChannelList({ groupId, channels, activeChannelId }: Prop
               : 'text-slate-400 hover:text-white hover:bg-slate-800'
           }`}
         >
-          <span className="text-slate-500">#</span>
+          <span className={ch.id === activeChannelId ? 'text-white/60' : 'text-slate-500'}>#</span>
           {ch.name}
         </Link>
       ))}

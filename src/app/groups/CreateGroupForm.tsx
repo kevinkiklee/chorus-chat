@@ -13,13 +13,22 @@ export default function CreateGroupForm() {
     e.preventDefault()
     if (!name.trim()) return
     setLoading(true)
-    const res = await fetch('/api/groups', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, description }),
-    })
-    const { group } = await res.json()
-    router.push(`/groups/${group.id}`)
+    try {
+      const res = await fetch('/api/groups', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, description }),
+      })
+      if (!res.ok) {
+        const { error } = await res.json()
+        throw new Error(error ?? 'Failed to create group')
+      }
+      const { group } = await res.json()
+      router.push(`/groups/${group.id}`)
+    } catch (err) {
+      console.error('Create group failed:', err)
+      setLoading(false)
+    }
   }
 
   return (
