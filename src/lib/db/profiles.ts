@@ -5,11 +5,13 @@ export async function getProfile(
   supabase: SupabaseClient,
   userId: string
 ): Promise<UserProfile | null> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('user_profiles')
     .select('*')
     .eq('user_id', userId)
     .single()
+  // PGRST116 = "no rows returned" — not an error, just means no profile yet
+  if (error && error.code !== 'PGRST116') throw error
   return data
 }
 
