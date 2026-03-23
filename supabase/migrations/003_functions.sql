@@ -22,6 +22,12 @@ begin
   left join user_profiles p on p.user_id = m.user_id
   where m.channel_id = match_channel_id
     and m.embedding is not null
+    and exists (
+      select 1 from group_memberships gm2
+      join channels ch on ch.group_id = gm2.group_id
+      where ch.id = match_channel_id
+        and gm2.user_id = auth.uid()
+    )
   order by m.embedding <=> query_embedding
   limit match_count;
 end;

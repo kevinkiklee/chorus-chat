@@ -44,6 +44,7 @@ create table messages (
   channel_id uuid references channels(id) on delete cascade not null,
   user_id uuid references auth.users(id) on delete set null,
   content text not null,
+  role text not null default 'human' check (role in ('human', 'assistant')),
   ai_provider text,
   created_at timestamptz default now() not null
 );
@@ -67,4 +68,10 @@ create table ai_provider_settings (
 );
 
 -- Index for fast vector similarity search
-create index on memories using ivfflat (embedding vector_cosine_ops) with (lists = 100);
+create index on memories using hnsw (embedding vector_cosine_ops);
+
+-- Indexes on FK columns used in RLS policy joins
+create index on messages (channel_id);
+create index on memories (channel_id);
+create index on channels (group_id);
+create index on group_memberships (user_id);

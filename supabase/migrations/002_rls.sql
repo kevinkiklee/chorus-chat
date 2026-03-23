@@ -74,7 +74,12 @@ create policy "Members can view AI settings" on ai_provider_settings
   for select using (
     exists (select 1 from group_memberships where group_id = ai_provider_settings.group_id and user_id = auth.uid())
   );
-create policy "Owners can upsert AI settings" on ai_provider_settings
-  for all using (
+create policy "Owners can insert AI settings" on ai_provider_settings
+  for insert with check (
+    exists (select 1 from group_memberships where group_id = ai_provider_settings.group_id and user_id = auth.uid() and role = 'owner')
+  );
+
+create policy "Owners can update AI settings" on ai_provider_settings
+  for update using (
     exists (select 1 from group_memberships where group_id = ai_provider_settings.group_id and user_id = auth.uid() and role = 'owner')
   );
