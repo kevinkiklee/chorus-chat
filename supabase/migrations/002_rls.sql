@@ -82,4 +82,6 @@ create policy "Owners can insert AI settings" on ai_provider_settings
 create policy "Owners can update AI settings" on ai_provider_settings
   for update using (
     exists (select 1 from group_memberships where group_id = ai_provider_settings.group_id and user_id = auth.uid() and role = 'owner')
+  ) with check (
+    exists (select 1 from group_memberships where group_id = ai_provider_settings.group_id and user_id = auth.uid() and role = 'owner')
   );

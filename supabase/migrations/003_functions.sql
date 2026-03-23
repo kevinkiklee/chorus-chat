@@ -9,7 +9,9 @@ create or replace function match_memories(
   display_name text,
   created_at timestamptz,
   similarity float
-) language plpgsql security definer as $$
+) language plpgsql security definer
+  set search_path = public, auth
+as $$
 begin
   return query
   select
