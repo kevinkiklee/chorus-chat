@@ -4,7 +4,7 @@ import type { Group, MemberWithProfile } from '@/types'
 export async function getGroups(supabase: SupabaseClient): Promise<Group[]> {
   const { data, error } = await supabase
     .from('groups')
-    .select('*, group_memberships!inner(user_id)')
+    .select('*')
     .order('created_at', { ascending: true })
   if (error) throw error
   return data ?? []

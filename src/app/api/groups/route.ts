@@ -18,21 +18,26 @@ export async function POST(request: Request) {
   if (groupErr) return NextResponse.json({ error: groupErr.message }, { status: 500 })
 
   // Add creator as owner
-  await supabase.from('group_memberships').insert({ group_id: group.id, user_id: user.id, role: 'owner' })
+  const { error: memberErr } = await supabase
+    .from('group_memberships')
+    .insert({ group_id: group.id, user_id: user.id, role: 'owner' })
+  if (memberErr) return NextResponse.json({ error: memberErr.message }, { status: 500 })
 
   // Default channel
-  const { data: channel } = await supabase
+  const { data: channel, error: channelErr } = await supabase
     .from('channels')
     .insert({ group_id: group.id, name: 'general', description: 'General discussion' })
     .select()
     .single()
+  if (channelErr) return NextResponse.json({ error: channelErr.message }, { status: 500 })
 
-  // Default AI settings
-  await supabase.from('ai_provider_settings').insert({
+  // Default AI settings (non-critical — log but don't fail if this errors)
+  const { error: aiErr } = await supabase.from('ai_provider_settings').insert({
     group_id: group.id,
     provider: 'google',
     model: 'gemini-2.5-flash',
   })
+  if (aiErr) console.error('Failed to insert AI settings:', aiErr.message)
 
   return NextResponse.json({ group, channel })
 }
