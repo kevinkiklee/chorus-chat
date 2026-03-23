@@ -35,6 +35,9 @@ yarn-error.log*
 !.env.example
 .env.local
 
+# worktrees
+.worktrees/
+
 # secrets and brainstorm files
 .superpowers/
 
