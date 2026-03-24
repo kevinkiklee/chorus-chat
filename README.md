@@ -1,36 +1,147 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Chorus Chat
+
+Collaborative AI chat for teams. Create groups, invite members, and chat with a shared AI assistant that builds memory over time.
+
+## Features
+
+- **Multi-provider AI** — Choose between Google Gemini, Anthropic Claude, or OpenAI GPT models per group
+- **Semantic memory** — Every message is embedded and stored; the AI retrieves relevant past context to inform its responses
+- **Groups & channels** — Organize conversations into groups with multiple channels, similar to Slack or Discord
+- **User profiles** — Display name, role, background, and goals are included in AI context so it can personalize responses
+- **OAuth authentication** — Sign in with Google or GitHub via Supabase Auth
+- **Real-time updates** — Messages appear instantly for all participants via Supabase Realtime
+- **Streaming responses** — AI replies are streamed token-by-token
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Framework | [Next.js 16](https://nextjs.org) (App Router) |
+| UI | React 19, [Tailwind CSS 4](https://tailwindcss.com) |
+| Database & Auth | [Supabase](https://supabase.com) (Postgres, RLS, Auth, Realtime) |
+| AI | [Vercel AI SDK 6](https://sdk.vercel.ai) with `@ai-sdk/google`, `@ai-sdk/anthropic`, `@ai-sdk/openai` |
+| Embeddings | Google `text-embedding-004` (768-dim) via [pgvector](https://github.com/pgvector/pgvector) |
+| Testing | [Vitest](https://vitest.dev) (unit), [Playwright](https://playwright.dev) (e2e) |
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js 20+
+- [Supabase CLI](https://supabase.com/docs/guides/cli) (`npm i -g supabase` or installed as a dev dependency)
+- Docker (required by Supabase local development)
+- At least one AI provider API key (Google, Anthropic, or OpenAI)
+
+### Setup
+
+1. **Install dependencies:**
+
+```bash
+npm install
+```
+
+2. **Configure environment variables:**
+
+```bash
+cp .env.example .env.local
+```
+
+Fill in your `.env.local`:
+
+```
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<from supabase start output>
+SUPABASE_SERVICE_ROLE_KEY=<from supabase start output>
+GOOGLE_GENERATIVE_AI_API_KEY=<your key>
+ANTHROPIC_API_KEY=<your key>
+OPENAI_API_KEY=<your key>
+```
+
+3. **Start Supabase locally:**
+
+```bash
+npx supabase start
+```
+
+This runs Postgres, Auth, Realtime, and Studio. Copy the `anon key` and `service_role key` from the output into `.env.local`.
+
+4. **Run the dev server:**
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Project Structure
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+src/
+├── app/
+│   ├── api/
+│   │   ├── ai/              # POST — streamed AI responses
+│   │   ├── messages/         # POST — insert human messages + embed
+│   │   ├── groups/           # POST — create group
+│   │   │   └── [groupId]/
+│   │   │       ├── channels/ # POST — create channel
+│   │   │       └── settings/ # PATCH — update AI provider/model
+│   ├── auth/callback/        # OAuth code exchange
+│   ├── login/                # OAuth sign-in page
+│   ├── onboarding/           # Profile setup for new users
+│   └── groups/
+│       └── [groupId]/
+│           └── [channelId]/  # Main chat view
+├── components/
+│   ├── chat/                 # ChatView, MessageList, Message, MessageInput
+│   ├── panel/                # RightPanel, MemberList, AIProviderSelector
+│   └── sidebar/              # Sidebar, ChannelList, UserInfo
+├── lib/
+│   ├── ai/                   # Provider config, context builder, memory retrieval, embeddings
+│   ├── db/                   # Typed query helpers (groups, channels, messages, profiles, memories)
+│   └── supabase/             # Client (browser), server, and service-role client factories
+├── types/                    # Shared TypeScript interfaces
+└── proxy.ts                  # Session refresh and auth gate
+supabase/
+├── config.toml               # Local dev configuration
+└── migrations/               # Schema, RLS policies, and functions
+tests/
+└── e2e/                      # Playwright specs (auth, chat)
+```
 
-## Learn More
+## Database Schema
 
-To learn more about Next.js, take a look at the following resources:
+Managed via Supabase migrations in `supabase/migrations/`:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **user_profiles** — display name, role, background, goals
+- **groups** — workspaces created by users
+- **group_memberships** — user-group association with `owner` or `member` role
+- **channels** — named conversations within a group
+- **messages** — chat messages with `human` or `assistant` role
+- **memories** — embedded message content (768-dim vectors) for semantic retrieval
+- **ai_provider_settings** — per-group AI provider and model selection
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+A `match_memories` Postgres function performs cosine similarity search over the `memories` table for a given channel.
 
-## Deploy on Vercel
+## How the AI Works
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. A user sends a message, which is saved and asynchronously embedded
+2. Before generating a response, the system retrieves semantically similar memories from the channel
+3. A system prompt is built containing: group/channel context, member profiles, relevant memories, and recent messages
+4. The selected AI model streams a response, which is saved and also embedded as a memory
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+This gives the AI a growing understanding of the conversation and its participants over time.
+
+## Scripts
+
+```bash
+npm run dev       # Start Next.js dev server
+npm run build     # Production build
+npm run start     # Start production server
+npm run lint      # Run ESLint
+npx vitest        # Run unit tests
+npx playwright test  # Run e2e tests
+```
+
+## License
+
+Private.

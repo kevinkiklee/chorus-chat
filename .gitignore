@@ -37,6 +37,7 @@ yarn-error.log*
 
 # worktrees
 .worktrees/
+notes.md
 
 # secrets and brainstorm files
 .superpowers/

@@ -90,7 +90,7 @@ tests/e2e/
 - [ ] **Step 1: Scaffold Next.js app into the existing directory**
 
 ```bash
-cd /Users/iser/workspace/chorus-chat-prototype
+cd /Users/iser/workspace/chorus-chat
 npx create-next-app@latest . --typescript --tailwind --app --src-dir --import-alias "@/*" --no-git --yes
 ```
 
